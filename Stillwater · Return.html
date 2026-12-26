@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Stillwater · Return</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Base reset & layout */
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      background: #f5f4ef;
+      font: 15px/1.4 'Nunito', system-ui, -apple-system, sans-serif;
+      color: #232845;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #141c24; }
+    }
+
+    /* Single-screen mobile shell */
+    #app {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      max-width: 390px;
+      height: 100%;
+      height: 100dvh;
+      max-height: 844px;
+      transition: background 1.8s ease-in-out;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+    }
+    @media (min-width: 420px) and (min-height: 880px) {
+      #app { border-radius: 44px; }
+    }
+
+    /* Soft parallax sky, sun, and hills */
+    .o {
+      position: absolute;
+      border-radius: 50%;
+      transition: all 1.8s ease-in-out;
+      pointer-events: none;
+    }
+    #sun {
+      width: min(160px, 19dvh);
+      height: min(160px, 19dvh);
+      left: calc(50% - min(80px, 9.5dvh));
+      animation: breathe 12s ease-in-out infinite;
+    }
+    #far { width: 560px; height: 500px; left: -180px; top: 47%; }
+    #near { width: 760px; height: 700px; left: -140px; top: 56%; }
+    @keyframes breathe { 50% { transform: scale(1.1); } }
+
+    /* Main UI container */
+    #ui {
+      position: relative;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: max(20px, 4dvh) 20px max(16px, 2.5dvh);
+      z-index: 2;
+    }
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      opacity: 0.72;
+    }
+    h1 {
+      font-size: min(31px, 4.2dvh);
+      line-height: 1.2;
+      font-weight: 700;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+    #body {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: min(9px, 1.1dvh);
+      min-height: 0;
+    }
+
+    /* Grids & rows */
+    .g {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: min(8px, 1dvh);
+    }
+    .row {
+      display: flex;
+      gap: 7px;
+    }
+    .row button { flex: 1; }
+
+    /* Pill buttons */
+    button {
+      font: 700 13.5px/1.2 'Nunito', system-ui, sans-serif;
+      border: 0;
+      border-radius: 24px;
+      min-height: min(46px, 5.8dvh);
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #232845;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(35, 40, 69, 0.06);
+    }
+    button:active { transform: scale(0.97); }
+    button.d { background: #232845; color: #fff; }
+    button[aria-pressed="true"] {
+      background: #232845;
+      color: #fff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95);
+    }
+    button .cnt {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.6;
+      margin-top: 2px;
+    }
+    button.d .cnt, button[aria-pressed="true"] .cnt { opacity: 0.78; }
+
+    /* Sin & Tawbah cards */
+    .card {
+      background: #fff;
+      border-radius: 26px;
+      padding: min(16px, 2dvh) 16px;
+      text-align: center;
+      font-size: 14px;
+      box-shadow: 0 10px 28px rgba(35, 40, 69, 0.10);
+      overflow-y: auto;
+      max-height: 58dvh;
+      scrollbar-width: thin;
+    }
+    .card b.title {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+      margin: 10px 0 3px;
+      color: #1c2138;
+    }
+    .card .desc {
+      color: #3a405e;
+      font-size: 13.5px;
+      line-height: 1.38;
+    }
+    .card small {
+      display: block;
+      margin-top: 9px;
+      opacity: 0.72;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .warn {
+      background: #F3E0DA;
+      border-radius: 15px;
+      padding: 8px 11px;
+      margin-top: 9px;
+      color: #232845;
+      font-size: 13px;
+      line-height: 1.38;
+      text-align: left;
+    }
+    /* Chicken-Style 2D Paper-Cutout Canvas Stage */
+    .stage-wrap {
+      width: 100%;
+      height: min(148px, 18.5dvh);
+      min-height: 128px;
+      border-radius: 18px;
+      background: #F9F6F0;
+      border: 1.5px solid rgba(30, 35, 54, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(30, 35, 54, 0.08);
+      overflow: hidden;
+      position: relative;
+    }
+    .stage-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Tawbah card extras */
+    .tawbah-list {
+      text-align: left;
+      margin: 10px auto;
+      padding-left: 18px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #333958;
+    }
+    .dua-box {
+      background: #F9F6F0;
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      border: 1.5px solid rgba(35, 40, 69, 0.12);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="o" id="sun"></div>
+  <div class="o" id="far"></div>
+  <div class="o" id="near"></div>
+  <div id="ui">
+    <div class="eyebrow">Your inner sky</div>
+    <h1 id="h"></h1>
+    <div id="body"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1. COMPLETE SINS CATALOG (112 Sins across 8 Categories)
+   Format: Title | Short description | Qur'an/Hadith basis | Audience (''/'m'/'w') | Scene Key | Warning
+   ============================================================================ */
+const D = {
+  "Faith and worship": [
+    "Shirk|Giving others what belongs to Allah alone|Qur’an 4:48||shirk|Dying on it without repentance bars Paradise (Qur’an 5:72)",
+    "Fortune tellers and horoscopes|Also superstitions and reading omens|Muslim 2230||fortune|Asking them: prayer not accepted for 40 nights (Muslim 2230)",
+    "Missing salah|Leaving the five daily prayers|Qur’an 4:103||missed_prayer|Those in Saqar admit they did not pray (Qur’an 74:42–43)",
+    "Delaying salah carelessly|Work, sleep or phone comes first|Qur’an 107:4–5||delay_prayer|“Woe” to those heedless of their prayer (Qur’an 107:4–5)",
+    "Praying too fast without khushu‘|Rushing movements like pecking without stillness|Bukhari 757||rush_prayer|The Prophet told one who rushed: go back and pray, for you have not prayed (Bukhari 757)",
+    "Not paying zakat|Withholding obligatory charity when wealth reaches threshold|Qur’an 9:34–35||hoard_zakat|Hoarded wealth heated and branded on them (Qur’an 9:34–35)",
+    "Skipping Ramadan fasts|Breaking or leaving fasts without valid excuse|Qur’an 2:183||fasting|Severe torment shown for breaking the fast early (Ibn Khuzaymah 1986)",
+    "Putting off Hajj|Delaying pilgrimage when physically and financially able|Qur’an 3:97||hajj|Whoever can go and does not has neglected a pillar of Islam (Qur’an 3:97)",
+    "Leaving the Qur’an|Not reading, reflecting or acting upon it|Qur’an 25:30||quran|A constricted life and being raised blind, for turning away (Qur’an 20:124)",
+    "Missing Jumu‘ah|Skipping Friday prayer without a valid excuse|Qur’an 62:9|m|jumuah|Leaving three out of neglect: the heart is sealed (Abu Dawud 1052)",
+    "Black magic|Doing or seeking sorcery and occult harm|Qur’an 2:102||magic|No share in the Hereafter (Qur’an 2:102)",
+    "Wearing amulets or talismans|Hanging charms believing they protect or bring luck|Ahmad 17422||amulet|Whoever hangs an amulet has committed shirk (Ahmad 17422)",
+    "Swearing by other than Allah|Taking oaths by parents, life or saints|Tirmidhi 1535||oath_other|Whoever swears by other than Allah has committed shirk (Tirmidhi 1535)",
+    "Mocking religion or verses|Ridiculing Allah, the Prophet or sacred rulings|Qur’an 9:65–66||mocking|Mocking Allah or His Messenger nullifies faith (Qur’an 9:65–66)",
+    "Despairing of Allah’s mercy|Believing Allah will never forgive you|Qur’an 39:53||despair|None despairs of Allah’s mercy except those who disbelieve (Qur’an 12:87)",
+    "Feeling safe from Allah’s plan|Sinning heedlessly without fear of accountability|Qur’an 7:99||arrogance|None feels secure from Allah’s plan except the losers (Qur’an 7:99)"
+  ].join("\n"),
+
+  "The heart": [
+    "Showing off (riya)|Good deeds done for praise, cameras or likes|Qur’an 107:6||riya|Showing off in great deeds leads to the Fire (Muslim 1905)",
+    "Arrogance|Rejecting truth and looking down on people|Muslim 91||arrogance|An atom’s weight of it bars Paradise (Muslim 91)",
+    "Envy (hasad)|Wanting another’s blessing to vanish|Qur’an 113:5||envy|Envy devours good deeds as fire devours wood (Abu Dawud 4903)",
+    "Uncontrolled anger|Exploding and hurting others in temper|Bukhari 6116||anger|-",
+    "Holding grudges|Refusing to reconcile with a believer|Muslim 2565||grudge|Forgiveness is held back until they reconcile (Muslim 2565)",
+    "Ingratitude|Constant complaint, forgetting blessings|Qur’an 14:7||ingratitude|A severe punishment for ingratitude (Qur’an 14:7)",
+    "Bad suspicion|Assuming the worst without evidence|Qur’an 49:12||suspicion|-",
+    "Losing hope in Allah|Giving up on forgiveness and mercy|Qur’an 39:53||despair|-",
+    "Reminding of favours|Hurting those you helped with boastful reminders|Qur’an 2:264||favours|Allah will not speak to them on that Day (Muslim 106)",
+    "Self-admiration (‘ujb)|Being deluded by one’s own deeds or status|Bayhaqi 8256||arrogance|Self-admiration is among the destructive traits (Tabarani)",
+    "Love of worldly status|Chasing praise and rank over what is right|Qur’an 28:83||riya|The Hereafter is for those who do not seek exaltation on earth (Qur’an 28:83)",
+    "Hypocrisy in worship|Outward piety while hiding deceit inside|Qur’an 4:145||two_faced|Hypocrites are in the lowest depths of the Fire (Qur’an 4:145)",
+    "Rejoicing at others’ harm|Taking delight when someone suffers|Tirmidhi 2506||mocking|Do not rejoice at your brother’s hardship lest Allah test you (Tirmidhi 2506)",
+    "Cowardice in standing for truth|Staying silent or fleeing when truth needs support|Qur’an 4:135||cowardice|Stand firmly for justice even against yourselves (Qur’an 4:135)"
+  ].join("\n"),
+
+  "The tongue": [
+    "Backbiting|Saying what they would dislike, even if true|Qur’an 49:12||backbite|Scratching their faces with copper nails (Abu Dawud 4878)",
+    "Slander|Making false accusations against someone|Qur’an 33:58||slander|Held in the filth of Hell’s people until retracting (Abu Dawud 3597)",
+    "Lying|Including “small” lies and lying jokes|Bukhari 6094||lying|Lying leads to wickedness, then the Fire (Bukhari 6094)",
+    "Carrying tales (namimah)|Passing words to spark trouble and division|Bukhari 6056||namimah|A tale-bearer will not enter Paradise (Bukhari 6056)",
+    "Mocking and nicknames|Ridiculing body, colour, accent or poverty|Qur’an 49:11||mocking|“Woe” to every mocker and backbiter (Qur’an 104:1)",
+    "Abuse and swearing|Insulting others with foul speech|Bukhari 48||anger|A believer is not a curser or foul-mouthed (Tirmidhi 1977)",
+    "False oaths|Swearing by Allah on a deliberate lie|Bukhari 6675||lying|No share in the Hereafter for selling oaths (Qur’an 3:77)",
+    "Breaking promises|Betraying a trust, pledge or covenant|Qur’an 17:34||promise|-",
+    "Two-faced speech|Praising one side and condemning them to another|Bukhari 6058||two_faced|Among the worst of people on the Day of Resurrection (Bukhari 6058)",
+    "Bearing false witness|Giving dishonest testimony in disputes or court|Bukhari 2654||slander|Ranked among the gravest of major sins (Bukhari 2654)",
+    "Cursing people or time|Invoking curses on creation or blaming time|Muslim 2597||anger|Cursers will not be intercessors or witnesses on that Day (Muslim 2598)",
+    "Spreading secrets|Revealing what was shared in private confidence|Abu Dawud 4869||backbite|A gathering’s private words are a trust (Abu Dawud 4869)",
+    "Arguing to win not for truth|Quarreling fiercely for ego rather than truth|Bukhari 2457||anger|The most hated to Allah is the fierce quarreller (Bukhari 2457)",
+    "Boasting and self-praise|Bragging about status, wealth or past sins|Bukhari 6069||riya|All of my ummah may be forgiven except those who boast of sins (Bukhari 6069)"
+  ].join("\n"),
+
+  "Phone and social media": [
+    "Pornography and lustful viewing|Also sharing or saving such content|Qur’an 24:30–31||phone_night|-",
+    "Secret flirting in chats|Private messages that cross limits|Qur’an 33:32||chat_flirt|-",
+    "Forwarding unchecked news|Spreading rumours and fake clips|Qur’an 49:6||rumor_domino|Enough of a lie to pass on everything one hears (Muslim 5)",
+    "Spying on phones or privacy|Peeking at another’s screen or private life|Qur’an 49:12||spying|Molten lead in the ears of an unwanted listener (Bukhari 7042)",
+    "Trolling and bullying|Using accounts to wound and harass others|Qur’an 33:58||trolling|They bear slander and clear sin (Qur’an 33:58)",
+    "Exposing others’ faults|Snapping or leaking mistakes and screenshots|Muslim 2699||exposing|Allah exposes the one who hunts for faults (Tirmidhi 2032)",
+    "Wasting life scrolling|Endless feeds while duties and sleep slip away|Qur’an 103:1–3||scroll_clock|Everyone is asked how their life was spent (Tirmidhi 2417)",
+    "Sinful entertainment|Obscene content; scholars differ on music itself|Qur’an 31:6||phone_night|Humiliating punishment for misleading others with it (Qur’an 31:6)",
+    "Comparing blessings online|Letting curated feeds breed envy and discontent|Qur’an 20:131||envy|-",
+    "Posting to stir envy or desire|Flaunting wealth or beauty for clout|Qur’an 107:6||riya|-",
+    "Recording or sharing sins|Filming wrongdoing or normalizing it online|Bukhari 6069||exposing|Publicizing sins removes Allah’s protective veil (Bukhari 6069)",
+    "Ignoring family for screens|Being absent from loved ones due to the phone|Qur’an 66:6||children|-"
+  ].join("\n"),
+
+  "Modesty and relationships": [
+    "Not lowering the gaze|Commanded to both men and women|Qur’an 24:30–31||gaze|-",
+    "Dating and secret relationships|Intimacy outside nikah|Qur’an 17:32||curtain_pair|-",
+    "Zina|Sex outside marriage|Qur’an 17:32||curtain_pair|Doubled punishment unless one repents (Qur’an 25:68–70)",
+    "Being alone with a non-mahram|Private meet-ups (khalwah)|Bukhari 5233||curtain_pair|-",
+    "Revealing dress|Not observing limits of covering (‘awrah)|Qur’an 7:26||hijab|-",
+    "Neglecting hijab|Not covering as required|Qur’an 24:31|w|hijab|Warning to those “clothed yet naked” (Muslim 2128)",
+    "Perfume to attract men|Worn to draw attention in public|Nasa’i 5126|w|perfume|Described in very severe terms, likened to zina (Nasa’i 5126)",
+    "Wearing gold or silk|Forbidden for men|Tirmidhi 1720|m|gold_silk|Silk worn here is not worn in the Hereafter (Bukhari 5832)",
+    "Imitating the opposite gender|Deliberately adopting the other’s dress or manner|Bukhari 5885||gold_silk|The Prophet cursed those who imitate the opposite sex (Bukhari 5885)",
+    "Watching shameless scenes|Consuming immodest shows or clips|Qur’an 24:30||phone_night|-",
+    "Dayyuth / no protective jealousy|Indifference to shamelessness in one’s household|Nasa’i 2562|m|cowardice|The dayyuth will not enter Paradise (Nasa’i 2562)",
+    "Causing marital discord|Turning a husband or wife against their spouse|Abu Dawud 2175||namimah|Not of us is the one who turns a spouse against their partner (Abu Dawud 2175)",
+    "Refusing marital rights without excuse|Withholding care or rights unjustly|Bukhari 3237||spouse|-",
+    "False accusation of chaste people|Accusing innocent people of immorality (qadhf)|Qur’an 24:4||slander|Cursed in this world and the Hereafter (Qur’an 24:23)"
+  ].join("\n"),
+
+  "Family": [
+    "Hurting parents|Rudeness, raising voice, even saying “uff”|Qur’an 17:23||parents|Allah will not look at the undutiful child (Nasa’i 2562)",
+    "Cutting family ties|Snipping bonds and abandoning relatives|Qur’an 47:22–23||cut_ties|One who cuts ties will not enter Paradise (Bukhari 5984)",
+    "Mistreating a spouse|Cruelty, violence or harsh contempt|Qur’an 4:19||spouse|Oppression becomes darkness on that Day (Muslim 2578)",
+    "Neglecting children|Withholding care, time or moral guidance|Qur’an 66:6||children|Neglecting dependants is sin enough (Abu Dawud 1692)",
+    "Favouring one child|Unfair gifts or partiality among children|Bukhari 2587||unfair_gift|-",
+    "Denying inheritance|Taking a bigger slice and depriving heirs|Qur’an 4:11–14||inheritance|Fire and humiliating punishment for breaking these limits (Qur’an 4:14)",
+    "Demanding dowry|Pressuring a family for wealth or gifts|Qur’an 4:29||dowry|Consuming wealth unjustly: the Fire (Qur’an 4:29–30)",
+    "Disobeying husband in good|Refusing lawful, kind leadership without cause|Bukhari 5195|w|spouse|-",
+    "Abandoning financial support|Neglecting maintenance of wife and family when able|Abu Dawud 1692|m|wages|Sin enough for a person to neglect those he must feed (Abu Dawud 1692)",
+    "Harshness to elders|Being dismissive or impatient toward the elderly|Tirmidhi 1919||parents|Not of us is the one who does not honour our elders (Tirmidhi 1919)",
+    "Turning spouses against parents|Creating rift between partner and parents|Qur’an 47:22||namimah|-",
+    "Denying parentage|Disowning a child or claiming another father|Bukhari 6766||cut_ties|Paradise is forbidden to one who knowingly claims another father (Bukhari 6766)",
+    "Neglecting sick relatives|Failing to visit or check on ill family|Muslim 2569||parents|-",
+    "Failing to teach family deen|Leaving household without prayer or guidance|Qur’an 66:6||quran|Protect yourselves and your families from a Fire (Qur’an 66:6)"
+  ].join("\n"),
+
+  "Money and work": [
+    "Interest (riba)|Taking, paying or witnessing usury|Qur’an 2:275–279||riba|War declared by Allah and His Messenger (Qur’an 2:279)",
+    "Gambling and betting apps|Wagering money on games of chance|Qur’an 5:90||gamble|-",
+    "Cheating in business or exams|Deceiving in trade, work or tests|Muslim 102||cheat_scale|“Whoever cheats is not of us” (Muslim 102)",
+    "Bribery|Passing wealth under the table for unfair advantage|Qur’an 2:188||bribe|The giver and taker are cursed (Abu Dawud 3580)",
+    "Theft and fraud|Snatching property or running scams|Qur’an 5:38||theft|Ill-gotten goods are brought on the Day (Qur’an 3:161)",
+    "Withholding wages|Leaving workers unpaid or underpaid|Bukhari 2227||wages|Allah Himself will be their opponent (Bukhari 2227)",
+    "Delaying debts when able|Waving away a lender while holding wealth|Bukhari 2400||delay_debt|Even a martyr is not excused a debt (Muslim 1886)",
+    "Waste and extravagance|Tossing food and lavishly wasting blessings|Qur’an 17:26–27||waste|The wasteful are called brothers of devils (Qur’an 17:27)",
+    "Taking orphans’ wealth|Snatching or misusing what belongs to orphans|Qur’an 4:10||orphan|Like swallowing fire into their bellies (Qur’an 4:10)",
+    "Giving short measure or weight|Tipping scales to give less than paid for|Qur’an 83:1–3||cheat_scale|“Woe” to those who give less than due (Qur’an 83:1)",
+    "Selling defective goods secretly|Hiding flaws in items sold to buyers|Muslim 102||bribe|Whoever deceives us is not of us (Muslim 102)",
+    "Hoarding to raise prices|Withholding necessities to inflate profit|Muslim 1605||hoard_zakat|No one hoards except a sinner (Muslim 1605)",
+    "Earning from haram trade|Profiting from forbidden goods or services|Qur’an 2:188||theft|Flesh nourished by haram is most deserving of the Fire (Tirmidhi 614)",
+    "Consuming public or trust funds|Embezzling shared or charity money|Qur’an 3:161||dowry|Whoever takes unlawfully will bring it on the Day of Resurrection (Qur’an 3:161)",
+    "Neglecting work duties paid for|Slacking on paid hours or betraying contracts|Qur’an 5:1||promise|-"
+  ].join("\n"),
+
+  "Habits and society": [
+    "Alcohol and drugs|Anything that intoxicates the mind|Qur’an 5:90||alcohol|Made to drink the discharge of Hell’s people (Muslim 2002)",
+    "Smoking and vaping|Harming health with smoke and vapour|Qur’an 2:195||smoking|-",
+    "Troubling neighbours|Loud noise, rubbish or harm over the fence|Bukhari 6016||neighbour|No Paradise if a neighbour is unsafe from him (Muslim 46)",
+    "Cruelty to animals|Ignoring, starving or harming creatures|Bukhari 3318||animal|A woman was punished for starving a cat (Bukhari 3318)",
+    "Caste, race or tribal pride|Standing on a pedestal over lineage or colour|Qur’an 49:13||arrogance|Tribal boasting: more lowly than dung beetles (Abu Dawud 5116)",
+    "Oppression|Stepping on another’s rights unjustly|Muslim 2578||oppression|Darkness upon darkness on that Day (Muslim 2578)",
+    "Taking a life|Killing an innocent soul unjustly|Qur’an 4:93||harm_life|Hell and Allah’s anger (Qur’an 4:93)",
+    "Suicide or self-harm|Intentionally ending or harming one’s life|Qur’an 4:29||despair|Severe warning of torment in the Fire (Bukhari 5778)",
+    "Eating pork or dead meat|Consuming forbidden meat or blood|Qur’an 5:3||waste|Flesh nourished by haram is most deserving of the Fire (Tirmidhi 614)",
+    "Harming public roads or nature|Littering or placing obstacles on shared paths|Muslim 2618||public_harm|Removing harm from the road is a branch of faith (Muslim 35)",
+    "Helping in sin and transgression|Assisting or encouraging wrongdoing|Qur’an 5:2||bribe|Do not cooperate in sin and aggression (Qur’an 5:2)",
+    "Abandoning enjoining good|Staying silent while wrongdoing spreads|Qur’an 5:78–79||cowardice|-",
+    "Concealing beneficial knowledge|Hiding guidance when someone needs it|Qur’an 2:159||quran|Bridled with a bridle of fire on the Day of Resurrection (Abu Dawud 3658)"
+  ].join("\n")
+};
+
+/* Calm Sky Palettes */
+const P = [
+  ['#DCEEE8', '#F7D794', '25%', '#A9CDBF', '#2F5A55'],
+  ['#E9E4F6', '#F4C3A8', '28%', '#B9B3DD', '#454476'],
+  ['#F3E0DA', '#E8A58F', '38%', '#C9A9C0', '#5A3F60'],
+  ['#D6E3F3', '#FFFFFF', '28%', '#9DB4D4', '#34507A']
+];
+
+/* ============================================================================
+   2. CHICKEN-STYLE 2D ANIMATION ENGINE (24fps loop · 12fps line boil · ZERO TEXT)
+   ============================================================================ */
+const PAL = {
+  paper: '#F9F6F0',
+  ink: '#1E2336',
+  shadow: 'rgba(30, 35, 54, 0.10)',
+  terra: '#E65F2B',
+  ochre: '#F2C97D',
+  sage: '#8FB8A8',
+  rose: '#D98A7C',
+  slate: '#7D97B8',
+  lav: '#C4B8DB',
+  charcoal: '#4A4E69',
+  skin: '#F3D1B6',
+  skinWarm: '#E6B999'
+};
+
+let rafId = null;
+let startTime = 0;
+let lastFrameTime = 0;
+let frameNum = 0;
+let boilSeed = 0;
+let activeSceneKey = null;
+let activeCanvas = null;
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Deterministic pseudo-random for 12fps line boil */
+function hash(n) {
+  const x = Math.sin(n * 127.1 + boilSeed * 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+function jit(n, amt = 1.05) {
+  return reducedMotion ? 0 : (hash(n) - 0.5) * 2 * amt;
+}
+
+/* Paper background with subtle tactile specks */
+function drawPaperBg(ctx, W, H, tint = null) {
+  ctx.fillStyle = PAL.paper;
+  ctx.fillRect(0, 0, W, H);
+  if (tint) {
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.fillStyle = 'rgba(30, 35, 54, 0.045)';
+  for (let i = 0; i < 36; i++) {
+    const px = ((Math.sin(i * 91.7) * 43758.5) % 1 + 1) % 1 * W;
+    const py = ((Math.sin(i * 47.3) * 29183.1) % 1 + 1) % 1 * H;
+    ctx.fillRect(px, py, 1.3, 1.3);
+  }
+}
+
+/* Soft flat offset paper-cutout drop shadow */
+function drawPaperShadow(ctx, x, y, rx, ry = 4.5) {
+  ctx.save();
+  ctx.fillStyle = PAL.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x + 2, y + 2, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/* Hand-drawn wobbly line */
+function wobblyLine(ctx, x1, y1, x2, y2, seed = 1, lw = 2.2, col = PAL.ink) {
+  const mx = (x1 + x2) / 2 + jit(seed * 7 + 1, 1.1);
+  const my = (y1 + y2) / 2 + jit(seed * 7 + 2, 1.1);
+  ctx.save();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x1 + jit(seed * 7 + 3, 0.6), y1 + jit(seed * 7 + 4, 0.6));
+  ctx.quadraticCurveTo(mx, my, x2 + jit(seed * 7 + 5, 0.6), y2 + jit(seed * 7 + 6, 0.6));
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* Hand-drawn wobbly circle */
+function wobblyCircle(ctx, cx, cy, r, fill, stroke = PAL.ink, lw = 2.1, seed = 10, shadow = false) {
+  const pts = 12;
+  const drawPoly = (ox, oy) => {
+    ctx.beginPath();
+    for (let i = 0; i <= pts; i++) {
+      const a = (i / pts) * Math.PI * 2;
+      const rr = r + jit(seed * 19 + (i % pts), Math.min(1.1, r * 0.08));
+      const x = cx + ox + Math.cos(a) * rr;
+      const y = cy + oy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+  ctx.save();
+  if (shadow && fill) {
+    drawPoly(2.5, 2.5);
+    ctx.fillStyle = PAL.shadow;
+    ctx.fill();
+  }
+  drawPoly(0, 0);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.restore();
+}
+
+/* Hand-drawn wobbly rounded rect */
+function wobblyRect(ctx, x, y, w, h, r = 5, fill = null, stroke = PAL.ink, lw = 2.1, seed = 20, shadow = false) {
+  ctx.save();
+  if (shadow && fill) {
+    ctx.fillStyle = PAL.shadow;
+    ctx.beginPath();
+    ctx.roundRect(x + 3, y + 3, w, h, r);
+    ctx.fill();
+  }
+  const jx = jit(seed * 11 + 1, 0.7), jy = jit(seed * 11 + 2, 0.7);
+  ctx.beginPath();
+  ctx.roundRect(x + jx, y + jy, w + jit(seed * 11 + 3, 0.8), h + jit(seed * 11 + 4, 0.8), r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.restore();
+}
+
+/* Hand-drawn wobbly path from points [[x,y], ...] */
+function wobblyPath(ctx, pts, close = false, fill = null, stroke = PAL.ink, lw = 2.1, seed = 30) {
+  if (!pts.length) return;
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach(([px, py], idx) => {
+    const x = px + jit(seed * 13 + idx * 2, 0.85);
+    const y = py + jit(seed * 13 + idx * 2 + 1, 0.85);
+    if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  if (close) ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.restore();
+}
+
+/* Ground line */
+function drawFloor(ctx, W, gy, seed = 5) {
+  wobblyLine(ctx, 18, gy, W - 18, gy, seed, 2.0, 'rgba(30,35,54,0.32)');
+}
+
+/* ============================================================================
+   EXPRESSIVE HAND-DRAWN CHARACTER RENDERER (drawCharacter)
+   Supports man, woman (hijab/drape), elder (cane/glasses), child, expressions, poses
+   ============================================================================ */
+function drawCharacter(ctx, o) {
+  const {
+    x = 160, y = 122, scale = 1, dir = 1, type = 'man', pose = 'stand',
+    robe = PAL.slate, accent = PAL.ochre, skin = PAL.skin,
+    hijab = 'full', kufi = false, expr = 'calm',
+    headTilt = 0, lean = 0, arm = [14, 2], arm2 = null,
+    t = 0, seed = 100
+  } = o;
+
+  const s = scale * (type === 'child' ? 0.64 : type === 'elder' ? 0.92 : 1.0);
+  const breath = Math.sin(t * 2.2 + seed) * 0.025;
+  const blink = !reducedMotion && ((t * 1.1 + seed * 0.7) % 4.2 > 4.02);
+  const hunch = type === 'elder' ? 0.16 : 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+  drawPaperShadow(ctx, 0, 1, pose === 'sit' ? 17 * s : 13 * s, 3.8 * s);
+  ctx.scale(dir * s, s);
+  // Subtle breathing squash & stretch
+  ctx.scale(1 - breath * 0.5, 1 + breath);
+
+  // Legs
+  let hipY = -26;
+  if (pose === 'stand' || pose === 'walk') {
+    const stride = pose === 'walk' ? Math.sin(t * 4.5) * 6.5 : 0;
+    if (type === 'woman') {
+      wobblyPath(ctx, [[-8, hipY], [8, hipY], [13 + stride * 0.3, 0], [-13 - stride * 0.3, 0]], true, robe, PAL.ink, 2.1, seed + 1);
+    } else {
+      wobblyLine(ctx, -4, hipY, -5 - stride, 0, seed + 2, 3.2, PAL.ink);
+      wobblyLine(ctx, 4, hipY, 5 + stride, 0, seed + 3, 3.2, PAL.ink);
+    }
+  } else if (pose === 'sit') {
+    hipY = -13;
+    wobblyRect(ctx, -9, hipY - 2, 22, 9, 4, robe, PAL.ink, 2.1, seed + 4);
+    wobblyLine(ctx, 11, hipY + 4, 13, 0, seed + 5, 3.2, PAL.ink);
+  } else if (pose === 'kneel') {
+    hipY = -11;
+    wobblyRect(ctx, -12, -10, 22, 10, 5, robe, PAL.ink, 2.1, seed + 6);
+  }
+
+  // Torso
+  ctx.save();
+  ctx.translate(0, hipY);
+  ctx.rotate(lean + hunch);
+  const torsoH = 25;
+
+  // Optional back arm
+  if (arm2) {
+    wobblyLine(ctx, 0, -torsoH + 5, arm2[0], -torsoH + 5 + arm2[1], seed + 7, 3.0, PAL.ink);
+    wobblyCircle(ctx, arm2[0], -torsoH + 5 + arm2[1], 3.1, skin, PAL.ink, 1.8, seed + 8);
+  }
+
+  // Paper-cutout torso with offset shadow
+  wobblyPath(ctx, [[-9, 2], [-7, -torsoH], [7, -torsoH], [9, 2]], true, robe, PAL.ink, 2.2, seed + 9);
+
+  // Head
+  ctx.save();
+  ctx.translate(1, -torsoH - 2);
+  ctx.rotate(headTilt);
+  wobblyCircle(ctx, 0, -10, 9.5, skin, PAL.ink, 2.2, seed + 10, true);
+
+  // Hair / Hijab / Kufi
+  if (type === 'woman') {
+    if (hijab === 'full') {
+      wobblyPath(ctx, [[-10, -11], [-8, -20], [5, -20], [9, -14], [4, -4], [7, 4], [-11, 5]], true, accent, PAL.ink, 2.1, seed + 11);
+    } else if (hijab === 'slipping') {
+      wobblyPath(ctx, [[-9, -13], [-5, -20], [6, -19], [9, -13]], true, PAL.charcoal, PAL.ink, 2.0, seed + 12);
+      wobblyPath(ctx, [[-8, -7], [-20, -4 + Math.sin(t * 3) * 2], [-25, 4], [-11, 6]], true, accent, PAL.ink, 2.0, seed + 13);
+    }
+  } else {
+    const hairCol = type === 'elder' ? '#D6D9E0' : PAL.charcoal;
+    wobblyPath(ctx, [[-9.5, -12], [-7, -20], [5, -20], [9, -14], [4, -15], [-5, -14]], true, hairCol, PAL.ink, 1.9, seed + 14);
+    if (kufi) {
+      wobblyRect(ctx, -8.5, -22, 15, 5.5, 3, '#FFFFFF', PAL.ink, 1.9, seed + 15);
+    }
+  }
+
+  // Glasses for elder
+  if (type === 'elder') {
+    wobblyCircle(ctx, 4.5, -10.5, 3.2, 'rgba(255,255,255,0.45)', PAL.ink, 1.4, seed + 16);
+  }
+
+  // Expressive Eye & Mouth (Zero text!)
+  const ex = 4.2, ey = -10.5;
+  ctx.strokeStyle = PAL.ink; ctx.fillStyle = PAL.ink; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+  if (blink || expr === 'sleep') {
+    ctx.beginPath(); ctx.moveTo(ex - 2, ey); ctx.lineTo(ex + 2, ey); ctx.stroke();
+  } else if (expr === 'angry') {
+    ctx.beginPath(); ctx.arc(ex, ey + 0.5, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(ex - 3, ey - 3.2); ctx.lineTo(ex + 2.5, ey - 1.4); ctx.stroke();
+  } else if (expr === 'sad' || expr === 'guilty') {
+    ctx.beginPath(); ctx.arc(ex, ey + 0.5, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(ex - 2.5, ey - 1.5); ctx.lineTo(ex + 2.5, ey - 3.2); ctx.stroke();
+  } else if (expr === 'wide' || expr === 'shock') {
+    ctx.beginPath(); ctx.arc(ex, ey, 2.3, 0, Math.PI * 2); ctx.fill();
+  } else if (expr === 'squint') {
+    ctx.beginPath(); ctx.moveTo(ex - 2.4, ey - 0.5); ctx.lineTo(ex + 2.2, ey + 0.5); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(ex, ey, 1.55, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Mouth
+  ctx.beginPath();
+  if (expr === 'angry' || expr === 'shout') {
+    ctx.arc(ex + 0.5, ey + 5.5, 2.2, 0, Math.PI * 2); ctx.stroke();
+  } else if (expr === 'sad' || expr === 'guilty') {
+    ctx.arc(ex + 0.2, ey + 6.5, 2.2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  } else if (expr === 'smug' || expr === 'laugh') {
+    ctx.arc(ex, ey + 4.2, 2.5, 0.1, Math.PI * 0.85); ctx.stroke();
+  } else {
+    ctx.moveTo(ex - 1.5, ey + 5); ctx.lineTo(ex + 1.5, ey + 5); ctx.stroke();
+  }
+  ctx.restore(); // end head
+
+  // Front Arm
+  const sx = 2, sy = -torsoH + 6;
+  const hx = sx + arm[0], hy = sy + arm[1];
+  wobblyLine(ctx, sx, sy, hx, hy, seed + 17, 3.2, PAL.ink);
+  wobblyCircle(ctx, hx, hy, 3.2, skin, PAL.ink, 1.8, seed + 18);
+
+  // Elder Cane
+  if (type === 'elder' && pose !== 'sit') {
+    wobblyLine(ctx, hx, hy, hx + 2, -hipY, seed + 19, 2.3, PAL.terra);
+  }
+
+  ctx.restore(); // end torso
+  ctx.restore();
+}
+
+/* ============================================================================
+   3. 48+ BESPOKE CHICKEN-STYLE 2D ANIMATED SCENES (STRICTLY ZERO TEXT)
+   ============================================================================ */
+const SCENES = {
+  shirk(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Crescent moon & stars above left (true light)
+    wobblyCircle(ctx, W * 0.20, H * 0.24, 12, PAL.ochre, PAL.ink, 2.0, 1, true);
+    wobblyCircle(ctx, W * 0.22 + 4, H * 0.22, 10, PAL.paper, null, 0, 2);
+    // Glowing stone idol on right
+    const glow = 16 + Math.sin(t * 3) * 3;
+    wobblyCircle(ctx, W * 0.76, gy - 42, glow, 'rgba(230,95,43,0.16)', null, 0, 3);
+    wobblyRect(ctx, W * 0.70, gy - 16, 34, 16, 3, PAL.charcoal, PAL.ink, 2.1, 4, true);
+    wobblyRect(ctx, W * 0.73, gy - 48, 22, 32, 6, PAL.terra, PAL.ink, 2.1, 5, true);
+    wobblyCircle(ctx, W * 0.73 + 11, gy - 55, 8, PAL.terra, PAL.ink, 2.1, 6);
+    // Person bowing to idol
+    drawCharacter(ctx, { x: W * 0.44, y: gy, dir: 1, pose: 'kneel', lean: 0.35 + Math.sin(t * 2) * 0.05, headTilt: 0.25, arm: [18, 4], robe: PAL.slate, expr: 'guilty', t, seed: 10 });
+  },
+
+  fortune(ctx, W, H, t) {
+    const gy = H * 0.86; drawPaperBg(ctx, W, H, 'rgba(196,184,219,0.14)'); drawFloor(ctx, W, gy);
+    wobblyRect(ctx, W * 0.36, gy - 24, W * 0.28, 6, 3, PAL.charcoal, PAL.ink, 2.1, 1, true);
+    wobblyLine(ctx, W * 0.40, gy - 18, W * 0.40, gy, 2, 2.4); wobblyLine(ctx, W * 0.60, gy - 18, W * 0.60, gy, 3, 2.4);
+    // Crystal ball
+    wobblyCircle(ctx, W * 0.50, gy - 35, 11 + Math.sin(t * 3) * 0.7, PAL.lav, PAL.ink, 2.1, 4, true);
+    wobblyCircle(ctx, W * 0.48, gy - 38, 3, '#fff', null, 0, 5);
+    drawCharacter(ctx, { x: W * 0.24, y: gy, dir: 1, pose: 'sit', lean: 0.16, arm: [15, -2], robe: PAL.slate, expr: 'wide', t, seed: 11 });
+    drawCharacter(ctx, { x: W * 0.76, y: gy, dir: -1, type: 'woman', hijab: 'full', pose: 'sit', lean: 0.15, arm: [18, -8 + Math.sin(t * 3.5) * 3], robe: PAL.charcoal, accent: PAL.lav, expr: 'smug', t, seed: 12 });
+  },
+
+  missed_prayer(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Setting sun in window
+    wobblyRect(ctx, W * 0.66, H * 0.12, 46, 46, 8, '#FCEFD8', PAL.ink, 2.0, 1, true);
+    wobblyCircle(ctx, W * 0.66 + 23, H * 0.32 + Math.sin(t) * 2, 11, PAL.ochre, PAL.ink, 1.8, 2);
+    // Rolled-out prayer mat untouched
+    wobblyRect(ctx, W * 0.58, gy - 6, 62, 7, 3, PAL.sage, PAL.ink, 2.0, 3, true);
+    // Person asleep/slumped on cushion with phone
+    wobblyRect(ctx, W * 0.14, gy - 14, 58, 14, 6, PAL.rose, PAL.ink, 2.0, 4, true);
+    drawCharacter(ctx, { x: W * 0.28, y: gy, dir: 1, pose: 'sit', lean: -0.15, headTilt: 0.35, arm: [14, -4], robe: PAL.slate, expr: 'sleep', t, seed: 13 });
+    wobblyRect(ctx, W * 0.28 + 15, gy - 32, 6, 10, 2, PAL.ochre, PAL.ink, 1.7, 5);
+  },
+
+  delay_prayer(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Spinning wall clock
+    const cx = W * 0.76, cy = H * 0.30;
+    wobblyCircle(ctx, cx, cy, 17, '#fff', PAL.ink, 2.1, 1, true);
+    wobblyLine(ctx, cx, cy, cx + Math.cos(t * 3) * 11, cy + Math.sin(t * 3) * 11, 2, 2.0, PAL.terra);
+    wobblyLine(ctx, cx, cy, cx + Math.cos(t * 0.5) * 7, cy + Math.sin(t * 0.5) * 7, 3, 2.2, PAL.ink);
+    // Prayer mat waiting
+    wobblyRect(ctx, W * 0.58, gy - 6, 56, 7, 3, PAL.sage, PAL.ink, 2.0, 4, true);
+    drawCharacter(ctx, { x: W * 0.30, y: gy, dir: 1, pose: 'sit', lean: 0.18, headTilt: 0.32, arm: [15, -3], robe: PAL.slate, expr: 'calm', t, seed: 14 });
+    wobblyRect(ctx, W * 0.30 + 16, gy - 32, 6, 11, 2, PAL.lav, PAL.ink, 1.7, 5);
+  },
+
+  rush_prayer(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    wobblyRect(ctx, W * 0.30, gy - 6, 110, 7, 3, PAL.sage, PAL.ink, 2.0, 1, true);
+    // Rapid up-and-down bowing motion
+    const bob = Math.abs(Math.sin(t * 5.2));
+    drawCharacter(ctx, { x: W * 0.48, y: gy - 4, dir: 1, pose: bob > 0.5 ? 'kneel' : 'stand', lean: bob * 0.55, headTilt: bob * 0.35, arm: [14, 6], robe: PAL.slate, kufi: true, expr: 'wide', t, seed: 15 });
+    // Motion speed lines
+    wobblyLine(ctx, W * 0.34, gy - 48, W * 0.34, gy - 34, 2, 1.6, PAL.terra);
+    wobblyLine(ctx, W * 0.62, gy - 46, W * 0.62, gy - 32, 3, 1.6, PAL.terra);
+  },
+
+  hoard_zakat(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Outstretched needy hand on right
+    drawCharacter(ctx, { x: W * 0.76, y: gy, scale: 0.9, dir: -1, lean: 0.1, arm: [20, 0], robe: PAL.charcoal, expr: 'sad', t, seed: 16 });
+    // Hoarder hugging giant coin sack on left
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, lean: -0.08, arm: [10, 2], robe: PAL.slate, expr: 'squint', t, seed: 17 });
+    wobblyCircle(ctx, W * 0.32 + 13, gy - 36, 12, PAL.ochre, PAL.ink, 2.2, 4, true);
+  },
+
+  fasting(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Bright daytime sun
+    wobblyCircle(ctx, W * 0.78, H * 0.24, 15, PAL.ochre, PAL.ink, 2.0, 1, true);
+    // Sneaking food/cup
+    const lift = Math.sin(t * 2.5) * 4;
+    drawCharacter(ctx, { x: W * 0.38, y: gy, dir: 1, pose: 'sit', lean: 0.14, arm: [13, -12 + lift], robe: PAL.slate, expr: 'guilty', t, seed: 18 });
+    wobblyRect(ctx, W * 0.38 + 14, gy - 44 + lift, 8, 10, 2, PAL.rose, PAL.ink, 1.8, 2);
+  },
+
+  hajj(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Kaaba silhouette on right
+    wobblyRect(ctx, W * 0.70, gy - 36, 32, 36, 2, PAL.ink, PAL.ink, 2.0, 1, true);
+    wobblyLine(ctx, W * 0.70, gy - 26, W * 0.70 + 32, gy - 26, 2, 3.0, PAL.ochre);
+    // Dusty suitcase left behind
+    wobblyRect(ctx, W * 0.44, gy - 18, 22, 18, 4, PAL.rose, PAL.ink, 2.0, 3, true);
+    // Person turned away left
+    drawCharacter(ctx, { x: W * 0.26, y: gy, dir: -1, pose: 'sit', arm: [10, 4], robe: PAL.slate, expr: 'calm', t, seed: 19 });
+  },
+
+  quran(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Closed Qur'an on shelf gathering dust
+    wobblyLine(ctx, W * 0.58, H * 0.46, W * 0.88, H * 0.46, 1, 3.0, PAL.charcoal);
+    wobblyRect(ctx, W * 0.65, H * 0.46 - 14, 30, 13, 2, PAL.sage, PAL.ink, 2.0, 2, true);
+    wobblyCircle(ctx, W * 0.74 + Math.sin(t * 2) * 3, H * 0.46 - 20, 2.2, PAL.ochre, null, 0, 3);
+    // Person walking away looking at phone
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: -1, pose: 'walk', headTilt: 0.25, arm: [14, -2], robe: PAL.slate, expr: 'calm', t, seed: 20 });
+  },
+
+  jumuah(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Mosque dome & minaret on right
+    wobblyCircle(ctx, W * 0.74, gy - 24, 20, PAL.sage, PAL.ink, 2.1, 1, true);
+    wobblyRect(ctx, W * 0.74 - 20, gy - 24, 40, 24, 2, PAL.sage, PAL.ink, 2.1, 2);
+    wobblyRect(ctx, W * 0.58, gy - 54, 9, 54, 2, PAL.ochre, PAL.ink, 2.0, 3, true);
+    // Man walking away left
+    drawCharacter(ctx, { x: W * 0.30, y: gy, dir: -1, pose: 'walk', kufi: true, arm: [12, 4], robe: PAL.slate, expr: 'calm', t, seed: 21 });
+  },
+
+  magic(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H, 'rgba(74,78,105,0.12)'); drawFloor(ctx, W, gy);
+    // Bubbling cauldron
+    wobblyCircle(ctx, W * 0.56, gy - 15, 16, PAL.charcoal, PAL.ink, 2.2, 1, true);
+    for (let k = 0; k < 3; k++) {
+      const p = (t * 0.7 + k / 3) % 1;
+      wobblyCircle(ctx, W * 0.52 + k * 8, gy - 32 - p * 26, 4.5 - p * 2, PAL.lav, PAL.ink, 1.5, 2 + k);
+    }
+    drawCharacter(ctx, { x: W * 0.30, y: gy, dir: 1, lean: 0.2, arm: [20, -4 + Math.sin(t * 3) * 3], robe: PAL.charcoal, expr: 'squint', t, seed: 22 });
+  },
+
+  amulet(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Swinging hanging talisman charm
+    const ang = Math.sin(t * 2.2) * 0.25;
+    ctx.save(); ctx.translate(W * 0.68, H * 0.10); ctx.rotate(ang);
+    wobblyLine(ctx, 0, 0, 0, 34, 1, 2.0);
+    wobblyPath(ctx, [[0, 34], [-12, 54], [12, 54]], true, PAL.terra, PAL.ink, 2.1, 2);
+    wobblyCircle(ctx, 0, 47, 3.5, PAL.ochre, PAL.ink, 1.6, 3);
+    ctx.restore();
+    drawCharacter(ctx, { x: W * 0.36, y: gy, dir: 1, headTilt: -0.15, arm: [18, -10], robe: PAL.slate, expr: 'wide', t, seed: 23 });
+  },
+
+  oath_other(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Person raising hand swearing toward an earthly object instead of sky
+    drawCharacter(ctx, { x: W * 0.38, y: gy, dir: 1, arm: [18, -12 + Math.sin(t * 3) * 2], robe: PAL.slate, expr: 'wide', t, seed: 24 });
+    wobblyCircle(ctx, W * 0.70, gy - 36, 15, PAL.ochre, PAL.ink, 2.1, 1, true);
+    wobblyLine(ctx, W * 0.56, gy - 46, W * 0.62, gy - 42, 2, 1.8, PAL.terra);
+  },
+
+  riya(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Camera flashes & trophy
+    const flash = Math.sin(t * 6) > 0.65;
+    if (flash) wobblyCircle(ctx, W * 0.76, gy - 42, 16, 'rgba(242,201,125,0.55)', null, 0, 1);
+    wobblyRect(ctx, W * 0.70, gy - 46, 18, 12, 3, PAL.charcoal, PAL.ink, 2.0, 2, true);
+    // Person holding charity/trophy posing proudly for camera
+    drawCharacter(ctx, { x: W * 0.36, y: gy, dir: 1, lean: -0.06, arm: [16, -12], robe: PAL.slate, expr: 'smug', t, seed: 25 });
+    wobblyCircle(ctx, W * 0.36 + 18, gy - 58, 7, PAL.ochre, PAL.ink, 1.9, 3, true);
+  },
+
+  arrogance(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Towering pedestal on left
+    wobblyRect(ctx, W * 0.18, gy - 24, 52, 24, 4, PAL.charcoal, PAL.ink, 2.2, 1, true);
+    drawCharacter(ctx, { x: W * 0.28, y: gy - 24, dir: 1, headTilt: -0.25, lean: -0.08, arm: [8, 4], robe: PAL.terra, expr: 'smug', t, seed: 26 });
+    // Small humble person below on right
+    drawCharacter(ctx, { x: W * 0.72, y: gy, scale: 0.86, dir: -1, headTilt: 0.18, arm: [8, 6], robe: PAL.sage, expr: 'sad', t, seed: 27 });
+  },
+
+  envy(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Blooming tree with golden fruit on right
+    wobblyLine(ctx, W * 0.74, gy, W * 0.74, gy - 32, 1, 4.0, PAL.charcoal);
+    wobblyCircle(ctx, W * 0.74, gy - 44, 18, PAL.sage, PAL.ink, 2.1, 2, true);
+    wobblyCircle(ctx, W * 0.70, gy - 46, 4, PAL.ochre, PAL.ink, 1.5, 3);
+    wobblyCircle(ctx, W * 0.79, gy - 40, 4, PAL.ochre, PAL.ink, 1.5, 4);
+    // Envious person squinting with dark ember cloud
+    wobblyCircle(ctx, W * 0.28, gy - 68, 8 + Math.sin(t * 3) * 1.5, 'rgba(74,78,105,0.28)', null, 0, 5);
+    drawCharacter(ctx, { x: W * 0.28, y: gy, dir: 1, lean: 0.12, arm: [8, 4], robe: PAL.charcoal, expr: 'squint', t, seed: 28 });
+  },
+
+  anger(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H, 'rgba(230,95,43,0.08)'); drawFloor(ctx, W, gy);
+    const shake = Math.sin(t * 14) * 1.6;
+    // Steam puffs above angry person
+    wobblyCircle(ctx, W * 0.34, gy - 68 - (t * 16 % 14), 6, PAL.terra, PAL.ink, 1.6, 1);
+    drawCharacter(ctx, { x: W * 0.34 + shake, y: gy, dir: 1, lean: 0.22, arm: [20, -10], robe: PAL.terra, skin: '#F0B6A2', expr: 'shout', t, seed: 29 });
+    // Calm shrinking person on right
+    drawCharacter(ctx, { x: W * 0.70, y: gy, scale: 0.92, dir: -1, pose: 'sit', headTilt: 0.25, arm: [8, 4], robe: PAL.slate, expr: 'sad', t, seed: 30 });
+  },
+
+  grudge(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Knotted rope between two people turning backs
+    wobblyLine(ctx, W * 0.38, gy - 36, W * 0.62, gy - 36, 1, 2.4, PAL.terra);
+    wobblyCircle(ctx, W * 0.50, gy - 36, 5.5, PAL.terra, PAL.ink, 1.9, 2);
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: -1, arm: [5, 6], robe: PAL.slate, expr: 'angry', t, seed: 31 });
+    drawCharacter(ctx, { x: W * 0.68, y: gy, dir: 1, type: 'woman', hijab: 'full', arm: [5, 6], robe: PAL.lav, accent: PAL.charcoal, expr: 'sad', t, seed: 32 });
+  },
+
+  ingratitude(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Warm gift box being pushed away
+    const push = Math.sin(t * 2.2) * 5;
+    wobblyRect(ctx, W * 0.58 + push, gy - 20, 22, 20, 4, PAL.ochre, PAL.ink, 2.1, 1, true);
+    wobblyLine(ctx, W * 0.69 + push, gy - 20, W * 0.69 + push, gy, 2, 2.0, PAL.terra);
+    drawCharacter(ctx, { x: W * 0.34, y: gy, dir: 1, lean: -0.1, arm: [20, 4], robe: PAL.slate, expr: 'squint', t, seed: 33 });
+  },
+
+  suspicion(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Person squinting through magnifying glass at innocent walker
+    drawCharacter(ctx, { x: W * 0.30, y: gy, dir: 1, lean: 0.16, arm: [18, -8], robe: PAL.charcoal, expr: 'squint', t, seed: 34 });
+    wobblyCircle(ctx, W * 0.30 + 23, gy - 52, 8, 'rgba(125,151,184,0.28)', PAL.ink, 2.0, 1);
+    drawCharacter(ctx, { x: W * 0.72, y: gy, scale: 0.9, dir: 1, pose: 'walk', robe: PAL.sage, expr: 'calm', t, seed: 35 });
+  },
+
+  despair(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Warm comforting sunbeam shining from top right
+    wobblyCircle(ctx, W * 0.78, H * 0.22, 16 + Math.sin(t * 2) * 1.5, PAL.ochre, PAL.ink, 2.0, 1, true);
+    wobblyPath(ctx, [[W * 0.68, H * 0.32], [W * 0.88, H * 0.32], [W * 0.78, gy], [W * 0.52, gy]], true, 'rgba(242,201,125,0.24)', null, 0, 2);
+    // Slumped person turned away from warmth
+    drawCharacter(ctx, { x: W * 0.38, y: gy, dir: -1, pose: 'sit', lean: 0.28, headTilt: 0.45, arm: [10, -10], robe: PAL.charcoal, expr: 'sad', t, seed: 36 });
+  },
+
+  favours(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Boastful giver pointing at small gift held by saddened recipient
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, lean: -0.08, arm: [22, -6 + Math.sin(t * 3) * 2], robe: PAL.terra, expr: 'smug', t, seed: 37 });
+    drawCharacter(ctx, { x: W * 0.68, y: gy, dir: -1, headTilt: 0.32, arm: [12, 2], robe: PAL.slate, expr: 'sad', t, seed: 38 });
+    wobblyRect(ctx, W * 0.58, gy - 34, 10, 10, 2, PAL.ochre, PAL.ink, 1.8, 1);
+  },
+
+  backbite(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.24, y: gy, dir: 1, lean: 0.16, arm: [13, -10], robe: PAL.slate, expr: 'smug', t, seed: 39 });
+    drawCharacter(ctx, { x: W * 0.40, y: gy, dir: -1, lean: 0.10, arm: [6, 5], robe: PAL.rose, expr: 'wide', t, seed: 40 });
+    drawCharacter(ctx, { x: W * 0.78, y: gy, scale: 0.86, dir: 1, pose: 'walk', robe: PAL.sage, expr: 'calm', t, seed: 41 });
+    // Spiky visual ripples drifting toward turned back
+    for (let k = 0; k < 2; k++) {
+      const p = (t * 0.7 + k * 0.5) % 1;
+      const rx = W * 0.46 + p * (W * 0.24);
+      wobblyLine(ctx, rx, gy - 46, rx + 5, gy - 42, 1 + k, 1.9, PAL.terra);
+      wobblyLine(ctx, rx + 5, gy - 42, rx, gy - 38, 3 + k, 1.9, PAL.terra);
+    }
+  },
+
+  slander(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.28, y: gy, dir: 1, lean: 0.18, arm: [22, -6], robe: PAL.terra, expr: 'shout', t, seed: 42 });
+    // Dark ink splash flying toward innocent person
+    const p = (t * 0.9) % 1;
+    wobblyCircle(ctx, W * 0.42 + p * (W * 0.22), gy - 46 - Math.sin(p * Math.PI) * 10, 4.5, PAL.charcoal, PAL.ink, 1.5, 1);
+    drawCharacter(ctx, { x: W * 0.72, y: gy, dir: -1, headTilt: 0.25, arm: [10, -4], robe: PAL.sage, expr: 'sad', t, seed: 43 });
+  },
+
+  lying(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Sweating speaker with bent shadow behind
+    wobblyPath(ctx, [[W * 0.42, gy], [W * 0.34, gy - 54], [W * 0.46, gy - 54], [W * 0.50, gy]], true, 'rgba(30,35,54,0.12)', null, 0, 1);
+    drawCharacter(ctx, { x: W * 0.50, y: gy, dir: 1, arm: [18, -8 + Math.sin(t * 3) * 2], robe: PAL.slate, expr: 'guilty', t, seed: 44 });
+    // Sweat drop
+    wobblyCircle(ctx, W * 0.50 - 9, gy - 62 + (t * 14 % 10), 2.3, PAL.slate, PAL.ink, 1.2, 2);
+  },
+
+  namimah(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Carrying dark spark between two calm people
+    const px = W * 0.50 + Math.sin(t * 2.2) * (W * 0.14);
+    drawCharacter(ctx, { x: W * 0.20, y: gy, scale: 0.9, dir: 1, robe: PAL.sage, expr: 'calm', t, seed: 45 });
+    drawCharacter(ctx, { x: W * 0.80, y: gy, scale: 0.9, dir: -1, robe: PAL.sage, expr: 'calm', t, seed: 46 });
+    drawCharacter(ctx, { x: px, y: gy, scale: 0.92, dir: Math.cos(t * 2.2) >= 0 ? 1 : -1, pose: 'walk', arm: [14, -6], robe: PAL.terra, expr: 'smug', t, seed: 47 });
+  },
+
+  mocking(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.30, y: gy, dir: 1, lean: 0.14, arm: [22, -6 + Math.sin(t * 5) * 2], robe: PAL.terra, expr: 'laugh', t, seed: 48 });
+    drawCharacter(ctx, { x: W * 0.70, y: gy, scale: 0.86, dir: -1, pose: 'sit', lean: 0.22, headTilt: 0.4, arm: [8, 4], robe: PAL.slate, expr: 'sad', t, seed: 49 });
+  },
+
+  promise(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    const pull = 0.5 + 0.5 * Math.sin(t * 2.0);
+    drawCharacter(ctx, { x: W * 0.34, y: gy, dir: 1, arm: [18, -2], robe: PAL.sage, expr: 'calm', t, seed: 50 });
+    drawCharacter(ctx, { x: W * 0.66, y: gy, dir: -1, arm: [18 - pull * 13, -2 + pull * 8], robe: PAL.charcoal, expr: 'guilty', t, seed: 51 });
+    // Snapped ribbon in center
+    if (pull > 0.5) {
+      wobblyLine(ctx, W * 0.48, gy - 44, W * 0.45, gy - 38, 1, 2.0, PAL.terra);
+      wobblyLine(ctx, W * 0.52, gy - 44, W * 0.55, gy - 38, 2, 2.0, PAL.terra);
+    }
+  },
+
+  two_faced(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Person holding smiling mask while frowning behind
+    drawCharacter(ctx, { x: W * 0.48, y: gy, dir: 1, arm: [16, -12 + Math.sin(t * 2.2) * 2], robe: PAL.charcoal, expr: 'angry', t, seed: 52 });
+    wobblyCircle(ctx, W * 0.48 + 18, gy - 54 + Math.sin(t * 2.2) * 2, 8.5, PAL.ochre, PAL.ink, 2.0, 1, true);
+  },
+
+  cowardice(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Person shrinking behind wall while another needs help
+    wobblyRect(ctx, W * 0.38, gy - 42, 12, 42, 3, PAL.charcoal, PAL.ink, 2.0, 1, true);
+    drawCharacter(ctx, { x: W * 0.28, y: gy, dir: 1, lean: -0.1, arm: [6, 4], robe: PAL.slate, expr: 'guilty', t, seed: 53 });
+    drawCharacter(ctx, { x: W * 0.72, y: gy, dir: -1, arm: [16, -8], robe: PAL.rose, expr: 'sad', t, seed: 54 });
+  },
+
+  phone_night(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H, 'rgba(30,35,54,0.12)'); drawFloor(ctx, W, gy);
+    // Moon in window
+    wobblyRect(ctx, W * 0.66, H * 0.14, 42, 42, 6, PAL.charcoal, PAL.ink, 2.0, 1, true);
+    wobblyCircle(ctx, W * 0.66 + 22, H * 0.28, 8, PAL.ochre, null, 0, 2);
+    // Hunched person with glowing phone
+    drawCharacter(ctx, { x: W * 0.34, y: gy, dir: 1, pose: 'sit', lean: 0.22, headTilt: 0.38, arm: [15, -2], robe: PAL.charcoal, expr: 'wide', t, seed: 55 });
+    wobblyCircle(ctx, W * 0.34 + 17, gy - 32, 14, 'rgba(125,151,184,0.32)', null, 0, 3);
+    wobblyRect(ctx, W * 0.34 + 14, gy - 36, 6, 10, 2, '#fff', PAL.ink, 1.8, 4);
+  },
+
+  chat_flirt(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H, 'rgba(196,184,219,0.14)'); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.24, y: gy, dir: 1, pose: 'sit', lean: 0.18, headTilt: 0.3, arm: [15, -2], robe: PAL.slate, expr: 'smug', t, seed: 56 });
+    drawCharacter(ctx, { x: W * 0.76, y: gy, dir: -1, type: 'woman', hijab: 'full', pose: 'sit', lean: 0.16, headTilt: 0.3, arm: [15, -2], robe: PAL.rose, accent: PAL.lav, expr: 'smug', t, seed: 57 });
+    // Fluttering hearts drifting across
+    for (let k = 0; k < 2; k++) {
+      const p = (t * 0.55 + k * 0.5) % 1;
+      wobblyCircle(ctx, W * 0.34 + p * (W * 0.32), gy - 42 - Math.sin(p * Math.PI) * 16, 4.5, PAL.rose, PAL.ink, 1.5, 1 + k);
+    }
+  },
+
+  rumor_domino(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.22, y: gy, dir: 1, headTilt: 0.25, arm: [15, -2], robe: PAL.slate, expr: 'wide', t, seed: 58 });
+    // Falling dominoes representing rumor chain
+    for (let k = 0; k < 4; k++) {
+      const tilt = Math.max(0, Math.min(0.7, ((t * 1.4) % 2.4) - k * 0.35));
+      ctx.save(); ctx.translate(W * 0.46 + k * 24, gy); ctx.rotate(tilt);
+      wobblyRect(ctx, -4, -28, 9, 28, 2, k % 2 ? PAL.terra : PAL.ochre, PAL.ink, 1.9, 10 + k, true);
+      ctx.restore();
+    }
+  },
+
+  spying(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.66, y: gy, dir: 1, pose: 'sit', headTilt: 0.3, arm: [14, -2], robe: PAL.sage, expr: 'calm', t, seed: 59 });
+    drawCharacter(ctx, { x: W * 0.38, y: gy, dir: 1, lean: 0.28 + Math.sin(t * 2) * 0.04, arm: [8, 4], robe: PAL.charcoal, expr: 'wide', t, seed: 60 });
+    wobblyRect(ctx, 18, 12, W * 0.24, gy - 12, 4, 'rgba(125,151,184,0.22)', PAL.ink, 1.8, 1);
+  },
+
+  trolling(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.24, y: gy, dir: 1, arm: [15, -4], robe: PAL.charcoal, expr: 'laugh', t, seed: 61 });
+    // Paper dart flying from phone toward shrinking person
+    const p = (t * 0.9) % 1;
+    const dx = W * 0.36 + p * (W * 0.30);
+    wobblyPath(ctx, [[dx, gy - 44], [dx - 12, gy - 49], [dx - 10, gy - 40]], true, PAL.terra, PAL.ink, 1.8, 1);
+    drawCharacter(ctx, { x: W * 0.76, y: gy, scale: 0.86, dir: -1, pose: 'sit', headTilt: 0.35, arm: [8, 4], robe: PAL.slate, expr: 'sad', t, seed: 62 });
+  },
+
+  exposing(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Snapping camera at stumbled person
+    drawCharacter(ctx, { x: W * 0.28, y: gy, dir: 1, arm: [16, -8], robe: PAL.terra, expr: 'smug', t, seed: 63 });
+    if (Math.sin(t * 5) > 0.6) wobblyCircle(ctx, W * 0.28 + 20, gy - 50, 12, 'rgba(242,201,125,0.6)', null, 0, 1);
+    drawCharacter(ctx, { x: W * 0.72, y: gy, dir: -1, pose: 'kneel', lean: 0.25, headTilt: 0.38, arm: [10, -8], robe: PAL.slate, expr: 'sad', t, seed: 64 });
+  },
+
+  scroll_clock(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    const cx = W * 0.72, cy = H * 0.36;
+    wobblyCircle(ctx, cx, cy, 22, '#fff', PAL.ink, 2.1, 1, true);
+    wobblyLine(ctx, cx, cy, cx + Math.cos(t * 7) * 15, cy + Math.sin(t * 7) * 15, 2, 2.0, PAL.terra);
+    wobblyLine(ctx, cx, cy, cx + Math.cos(t * 1.2) * 10, cy + Math.sin(t * 1.2) * 10, 3, 2.2, PAL.ink);
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, pose: 'sit', lean: 0.24, headTilt: 0.4, arm: [15, -2 + Math.sin(t * 6) * 2], robe: PAL.slate, expr: 'calm', t, seed: 65 });
+  },
+
+  gaze(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    wobblyPath(ctx, [[W * 0.36, gy - 54], [W * 0.72, gy - 64], [W * 0.72, gy - 44]], true, 'rgba(230,95,43,0.14)', null, 0, 1);
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, pose: 'walk', arm: [10, 4], robe: PAL.slate, expr: 'wide', t, seed: 66 });
+    drawCharacter(ctx, { x: W * 0.74, y: gy, dir: 1, type: 'woman', hijab: 'full', pose: 'walk', robe: PAL.rose, accent: PAL.lav, expr: 'calm', t, seed: 67 });
+  },
+
+  curtain_pair(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H, 'rgba(74,78,105,0.12)'); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.44, y: gy, dir: 1, lean: 0.08, arm: [10, 4], robe: PAL.charcoal, expr: 'calm', t, seed: 68 });
+    drawCharacter(ctx, { x: W * 0.56, y: gy, dir: -1, type: 'woman', hijab: 'full', lean: 0.08, arm: [10, 4], robe: PAL.rose, accent: PAL.lav, expr: 'calm', t, seed: 69 });
+    // Soft curtain frame on edges
+    wobblyRect(ctx, 14, 10, 34, gy - 10, 4, 'rgba(74,78,105,0.22)', PAL.ink, 1.8, 1);
+    wobblyRect(ctx, W - 48, 10, 34, gy - 10, 4, 'rgba(74,78,105,0.22)', PAL.ink, 1.8, 2);
+  },
+
+  hijab(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Gentle breeze lines
+    wobblyLine(ctx, W * 0.16, H * 0.28, W * 0.34, H * 0.28, 1, 1.6, PAL.sage);
+    wobblyLine(ctx, W * 0.20, H * 0.38, W * 0.38, H * 0.38, 2, 1.6, PAL.sage);
+    drawCharacter(ctx, { x: W * 0.52, y: gy, dir: 1, type: 'woman', hijab: 'slipping', pose: 'walk', robe: PAL.slate, accent: PAL.rose, expr: 'calm', t, seed: 70 });
+  },
+
+  perfume(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Swirling scent puffs
+    for (let k = 0; k < 3; k++) {
+      const p = (t * 0.6 + k / 3) % 1;
+      wobblyCircle(ctx, W * 0.58 - p * 60, gy - 46 - Math.sin(p * 4) * 8, 5 + p * 4, 'rgba(217,138,124,0.28)', PAL.ink, 1.2, 1 + k);
+    }
+    drawCharacter(ctx, { x: W * 0.68, y: gy, dir: 1, type: 'woman', hijab: 'full', pose: 'walk', robe: PAL.rose, accent: PAL.lav, expr: 'calm', t, seed: 71 });
+    drawCharacter(ctx, { x: W * 0.26, y: gy, scale: 0.9, dir: 1, robe: PAL.slate, expr: 'wide', t, seed: 72 });
+  },
+
+  gold_silk(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    const lift = Math.sin(t * 2.2) * 3;
+    drawCharacter(ctx, { x: W * 0.48, y: gy, dir: 1, arm: [18, -10 + lift], robe: PAL.rose, expr: 'smug', t, seed: 73 });
+    wobblyCircle(ctx, W * 0.48 + 20, gy - 54 + lift, 5, PAL.ochre, PAL.ink, 1.8, 1);
+  },
+
+  parents(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.68, y: gy, dir: -1, type: 'elder', headTilt: 0.25, arm: [12, 4], robe: PAL.charcoal, expr: 'sad', t, seed: 74 });
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, lean: 0.16, arm: [20, -8 + Math.sin(t * 4) * 2], robe: PAL.terra, expr: 'shout', t, seed: 75 });
+  },
+
+  cut_ties(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Warm family ribbon being snipped in center
+    wobblyLine(ctx, W * 0.32, gy - 36, W * 0.46, gy - 36, 1, 2.8, PAL.sage);
+    wobblyLine(ctx, W * 0.54, gy - 36, W * 0.68, gy - 36, 2, 2.8, PAL.sage);
+    const snip = Math.abs(Math.sin(t * 3.5)) * 6;
+    wobblyLine(ctx, W * 0.50, gy - 36, W * 0.46, gy - 50 - snip, 3, 2.2, PAL.terra);
+    wobblyLine(ctx, W * 0.50, gy - 36, W * 0.54, gy - 50 - snip, 4, 2.2, PAL.terra);
+    drawCharacter(ctx, { x: W * 0.26, y: gy, dir: -1, robe: PAL.slate, expr: 'angry', t, seed: 76 });
+    drawCharacter(ctx, { x: W * 0.74, y: gy, dir: 1, type: 'woman', hijab: 'full', robe: PAL.rose, accent: PAL.ochre, expr: 'sad', t, seed: 77 });
+  },
+
+  spouse(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, lean: 0.18, arm: [20, -8], robe: PAL.charcoal, expr: 'angry', t, seed: 78 });
+    drawCharacter(ctx, { x: W * 0.68, y: gy, dir: 1, type: 'woman', hijab: 'full', pose: 'sit', lean: 0.18, headTilt: 0.4, arm: [6, 4], robe: PAL.lav, accent: PAL.slate, expr: 'sad', t, seed: 79 });
+  },
+
+  children(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, pose: 'sit', lean: 0.18, headTilt: 0.36, arm: [15, -2], robe: PAL.slate, expr: 'calm', t, seed: 80 });
+    wobblyRect(ctx, W * 0.32 + 16, gy - 32, 6, 10, 2, PAL.ochre, PAL.ink, 1.7, 1);
+    drawCharacter(ctx, { x: W * 0.66, y: gy, dir: -1, type: 'child', headTilt: -0.2, arm: [14, -6], robe: PAL.sage, expr: 'sad', t, seed: 81 });
+  },
+
+  unfair_gift(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.50, y: gy, dir: -1, lean: 0.1, arm: [18, 4], robe: PAL.slate, expr: 'calm', t, seed: 82 });
+    drawCharacter(ctx, { x: W * 0.26, y: gy, dir: 1, type: 'child', arm: [12, -4], robe: PAL.sage, expr: 'smug', t, seed: 83 });
+    wobblyRect(ctx, W * 0.34, gy - 36, 14, 14, 3, PAL.ochre, PAL.ink, 2.0, 1, true);
+    drawCharacter(ctx, { x: W * 0.76, y: gy, dir: -1, type: 'child', headTilt: 0.28, arm: [4, 6], robe: PAL.rose, expr: 'sad', t, seed: 84 });
+  },
+
+  inheritance(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Shared house/pie with giant slice pulled to one side
+    wobblyCircle(ctx, W * 0.44, gy - 36, 18, PAL.ochre, PAL.ink, 2.1, 1, true);
+    wobblyPath(ctx, [[W * 0.44, gy - 36], [W * 0.44 + 18, gy - 36], [W * 0.44 + 10, gy - 50]], true, PAL.paper, PAL.ink, 1.8, 2);
+    drawCharacter(ctx, { x: W * 0.24, y: gy, dir: 1, arm: [16, -2], robe: PAL.terra, expr: 'smug', t, seed: 85 });
+    drawCharacter(ctx, { x: W * 0.74, y: gy, dir: -1, type: 'woman', hijab: 'full', headTilt: 0.22, arm: [10, 4], robe: PAL.slate, expr: 'sad', t, seed: 86 });
+  },
+
+  dowry(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Demanding heavy sack of coins
+    drawCharacter(ctx, { x: W * 0.30, y: gy, dir: 1, arm: [20, 0], robe: PAL.charcoal, expr: 'angry', t, seed: 87 });
+    wobblyCircle(ctx, W * 0.52, gy - 14, 14, PAL.ochre, PAL.ink, 2.1, 1, true);
+    drawCharacter(ctx, { x: W * 0.74, y: gy, dir: -1, type: 'elder', lean: 0.14, arm: [14, 4], robe: PAL.slate, expr: 'sad', t, seed: 88 });
+  },
+
+  riba(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Multiplying coin with thorny chain
+    const grow = 12 + Math.sin(t * 2.6) * 3;
+    wobblyCircle(ctx, W * 0.56, gy - 36, grow, PAL.ochre, PAL.ink, 2.2, 1, true);
+    wobblyLine(ctx, W * 0.36, gy - 36, W * 0.56 - grow, gy - 36, 2, 2.4, PAL.terra);
+    drawCharacter(ctx, { x: W * 0.28, y: gy, dir: 1, arm: [14, 0], robe: PAL.charcoal, expr: 'guilty', t, seed: 89 });
+  },
+
+  gamble(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    wobblyRect(ctx, W * 0.44, gy - 24, W * 0.34, 6, 3, PAL.sage, PAL.ink, 2.0, 1, true);
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, pose: 'sit', lean: 0.24, arm: [18, 0], robe: PAL.slate, expr: 'wide', t, seed: 90 });
+    for (let k = 0; k < 2; k++) {
+      const b = Math.abs(Math.sin(t * 4.5 + k * 1.3)) * 12;
+      wobblyRect(ctx, W * 0.56 + k * 18, gy - 34 - b, 10, 10, 2, '#fff', PAL.ink, 1.9, 2 + k, true);
+    }
+  },
+
+  cheat_scale(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    const sx = W * 0.50, sy = gy - 48;
+    wobblyLine(ctx, sx, sy, sx, gy, 1, 2.6);
+    wobblyLine(ctx, sx - 24, sy + 7, sx + 24, sy - 5, 2, 2.4);
+    wobblyCircle(ctx, sx - 24, sy + 15, 7, PAL.ochre, PAL.ink, 1.8, 3);
+    wobblyCircle(ctx, sx + 24, sy + 3, 7, PAL.ochre, PAL.ink, 1.8, 4);
+    drawCharacter(ctx, { x: W * 0.24, y: gy, dir: 1, arm: [18, -4], robe: PAL.terra, expr: 'smug', t, seed: 91 });
+    drawCharacter(ctx, { x: W * 0.76, y: gy, dir: -1, arm: [10, 4], robe: PAL.slate, expr: 'calm', t, seed: 92 });
+  },
+
+  bribe(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    wobblyRect(ctx, W * 0.34, gy - 26, W * 0.32, 6, 3, PAL.charcoal, PAL.ink, 2.0, 1, true);
+    const slide = Math.sin(t * 2.2) * 6;
+    drawCharacter(ctx, { x: W * 0.26, y: gy, dir: 1, pose: 'sit', arm: [16, 6], robe: PAL.slate, expr: 'guilty', t, seed: 93 });
+    drawCharacter(ctx, { x: W * 0.74, y: gy, dir: -1, pose: 'sit', arm: [16, 6], robe: PAL.charcoal, expr: 'smug', t, seed: 94 });
+    wobblyRect(ctx, W * 0.46 + slide, gy - 18, 16, 10, 2, PAL.ochre, PAL.ink, 1.8, 2, true);
+  },
+
+  theft(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.66, y: gy, dir: 1, pose: 'walk', robe: PAL.sage, expr: 'calm', t, seed: 95 });
+    // Sneaking figure reaching for bag
+    drawCharacter(ctx, { x: W * 0.38, y: gy, dir: 1, lean: 0.25, arm: [22, 2], robe: PAL.charcoal, expr: 'squint', t, seed: 96 });
+  },
+
+  wages(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.30, y: gy, dir: 1, lean: 0.14, headTilt: 0.2, arm: [18, 0], robe: PAL.slate, expr: 'sad', t, seed: 97 });
+    drawCharacter(ctx, { x: W * 0.70, y: gy, dir: 1, arm: [8, 4], robe: PAL.charcoal, expr: 'smug', t, seed: 98 });
+    wobblyCircle(ctx, W * 0.70 + 10, gy - 38, 6, PAL.ochre, PAL.ink, 1.8, 1);
+  },
+
+  delay_debt(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.28, y: gy, dir: 1, arm: [18, -2], robe: PAL.sage, expr: 'sad', t, seed: 99 });
+    drawCharacter(ctx, { x: W * 0.68, y: gy, dir: -1, arm: [16, -8 + Math.sin(t * 4) * 3], robe: PAL.terra, expr: 'smug', t, seed: 100 });
+    wobblyRect(ctx, W * 0.74, gy - 36, 12, 9, 2, PAL.ochre, PAL.ink, 1.8, 1);
+  },
+
+  waste(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    // Overflowing trash bin of food
+    wobblyRect(ctx, W * 0.64, gy - 28, 28, 28, 4, PAL.charcoal, PAL.ink, 2.1, 1, true);
+    wobblyCircle(ctx, W * 0.72, gy - 32, 6, PAL.ochre, PAL.ink, 1.8, 2);
+    wobblyCircle(ctx, W * 0.82, gy - 30, 5, PAL.rose, PAL.ink, 1.8, 3);
+    drawCharacter(ctx, { x: W * 0.32, y: gy, dir: 1, arm: [18, -6 + Math.sin(t * 3) * 4], robe: PAL.slate, expr: 'calm', t, seed: 101 });
+  },
+
+  orphan(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.68, y: gy, dir: -1, type: 'child', headTilt: 0.25, arm: [14, -2], robe: PAL.sage, expr: 'sad', t, seed: 102 });
+    drawCharacter(ctx, { x: W * 0.34, y: gy, dir: -1, pose: 'walk', arm: [12, 2], robe: PAL.charcoal, expr: 'smug', t, seed: 103 });
+    wobblyRect(ctx, W * 0.20, gy - 38, 12, 12, 3, PAL.ochre, PAL.ink, 1.9, 1, true);
+  },
+
+  alcohol(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H, 'rgba(196,184,219,0.12)'); drawFloor(ctx, W, gy);
+    const sway = Math.sin(t * 2.2) * 0.14;
+    drawCharacter(ctx, { x: W * 0.44, y: gy, dir: 1, pose: 'sit', lean: 0.2 + sway, headTilt: 0.25, arm: [15, -8], robe: PAL.charcoal, expr: 'squint', t, seed: 104 });
+    wobblyRect(ctx, W * 0.44 + 16, gy - 42, 6, 13, 2, PAL.terra, PAL.ink, 1.8, 1);
+    // Dizziness spiral above head
+    wobblyCircle(ctx, W * 0.46 + Math.sin(t * 3) * 5, gy - 66, 7, null, PAL.lav, 1.8, 2);
+  },
+
+  smoking(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.42, y: gy, dir: 1, arm: [14, -12], robe: PAL.charcoal, expr: 'calm', t, seed: 105 });
+    wobblyCircle(ctx, W * 0.42 + 18, gy - 54, 2.5, PAL.terra, null, 0, 1);
+    for (let k = 0; k < 3; k++) {
+      const p = (t * 0.65 + k / 3) % 1;
+      wobblyCircle(ctx, W * 0.42 + 20 + Math.sin(p * 4) * 8, gy - 58 - p * 34, 4 + p * 6, 'rgba(74,78,105,0.22)', PAL.ink, 1.2, 2 + k);
+    }
+  },
+
+  neighbour(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    wobblyRect(ctx, W * 0.48, gy - 36, 9, 36, 2, PAL.charcoal, PAL.ink, 2.0, 1, true);
+    drawCharacter(ctx, { x: W * 0.26, y: gy, dir: 1, arm: [16, -6], robe: PAL.terra, expr: 'laugh', t, seed: 106 });
+    drawCharacter(ctx, { x: W * 0.74, y: gy, dir: -1, pose: 'sit', headTilt: 0.3, arm: [8, -10], robe: PAL.slate, expr: 'sad', t, seed: 107 });
+    const p = (t * 0.8) % 1;
+    wobblyCircle(ctx, W * 0.36 + p * 80, gy - 48, 6 + p * 6, null, PAL.terra, 1.8, 2);
+  },
+
+  animal(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.72, y: gy, dir: 1, pose: 'walk', robe: PAL.slate, expr: 'calm', t, seed: 108 });
+    // Small cat beside empty bowl
+    const cx = W * 0.28;
+    wobblyCircle(ctx, cx, gy - 8, 9, PAL.charcoal, PAL.ink, 2.0, 1, true);
+    wobblyCircle(ctx, cx + 6, gy - 17, 5.5, PAL.charcoal, PAL.ink, 1.9, 2);
+    wobblyRect(ctx, cx + 18, gy - 6, 15, 6, 2, PAL.ochre, PAL.ink, 1.8, 3);
+  },
+
+  oppression(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.34, y: gy, dir: 1, lean: 0.16, arm: [20, -6], robe: PAL.terra, expr: 'angry', t, seed: 109 });
+    drawCharacter(ctx, { x: W * 0.66, y: gy, dir: -1, pose: 'kneel', lean: 0.26, headTilt: 0.38, arm: [10, 4], robe: PAL.slate, expr: 'sad', t, seed: 110 });
+  },
+
+  harm_life(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H, 'rgba(30,35,54,0.10)'); drawFloor(ctx, W, gy);
+    // Respectful broken heart & dimming candle
+    wobblyRect(ctx, W * 0.72, gy - 16, 8, 16, 2, PAL.ochre, PAL.ink, 1.9, 1, true);
+    wobblyCircle(ctx, W * 0.76, gy - 22, 4 + Math.sin(t * 4) * 0.8, PAL.terra, PAL.ink, 1.5, 2);
+    drawCharacter(ctx, { x: W * 0.34, y: gy, dir: 1, lean: 0.15, arm: [16, -10], robe: PAL.charcoal, expr: 'angry', t, seed: 111 });
+    drawCharacter(ctx, { x: W * 0.56, y: gy, dir: -1, pose: 'kneel', lean: 0.3, headTilt: 0.4, robe: PAL.slate, expr: 'sad', t, seed: 112 });
+  },
+
+  public_harm(ctx, W, H, t) {
+    const gy = H * 0.84; drawPaperBg(ctx, W, H); drawFloor(ctx, W, gy);
+    drawCharacter(ctx, { x: W * 0.66, y: gy, dir: 1, pose: 'walk', arm: [-10, 6], robe: PAL.slate, expr: 'calm', t, seed: 113 });
+    wobblyRect(ctx, W * 0.28, gy - 7, 11, 7, 2, PAL.terra, PAL.ink, 1.8, 1, true);
+    wobblyCircle(ctx, W * 0.42, gy - 4, 4, PAL.ochre, PAL.ink, 1.6, 2);
+  }
+};
+
+/* 24fps Loop with 12fps Organic Line Boil */
+function stopAnim() {
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  activeCanvas = null;
+  activeSceneKey = null;
+}
+
+function startAnim(canvas, sceneKey) {
+  stopAnim();
+  if (!canvas) return;
+  activeCanvas = canvas;
+  activeSceneKey = sceneKey;
+  startTime = performance.now();
+  lastFrameTime = 0;
+  frameNum = 0;
+  boilSeed = 0;
+
+  const renderFrame = (now) => {
+    if (!activeCanvas) return;
+    if (!reducedMotion && lastFrameTime && (now - lastFrameTime) < (1000 / 24)) {
+      rafId = requestAnimationFrame(renderFrame);
+      return;
+    }
+    lastFrameTime = now;
+    frameNum++;
+    if (frameNum % 2 === 0) boilSeed++; // 12fps organic line boil
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = activeCanvas.getBoundingClientRect();
+    const W = Math.max(120, Math.floor(rect.width));
+    const H = Math.max(80, Math.floor(rect.height));
+    if (activeCanvas.width !== W * dpr || activeCanvas.height !== H * dpr) {
+      activeCanvas.width = W * dpr;
+      activeCanvas.height = H * dpr;
+    }
+
+    const ctx = activeCanvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    const t = reducedMotion ? 1.8 : (now - startTime) / 1000;
+    const fn = SCENES[activeSceneKey] || SCENES.despair;
+    fn(ctx, W, H, t);
+
+    ctx.restore();
+
+    if (!reducedMotion) {
+      rafId = requestAnimationFrame(renderFrame);
+    }
+  };
+
+  rafId = requestAnimationFrame(renderFrame);
+}
+
+/* ============================================================================
+   4. APP STATE, NAVIGATION & INTERACTIONS
+   ============================================================================ */
+const C = Object.keys(D);
+let mine = [];
+try { mine = JSON.parse(localStorage.getItem('sw') || '[]'); } catch (e) {}
+
+let view = 'home';
+let cat = 0;
+let i = 0;
+let who = '';
+
+const rows = c => D[c].split('\n').map(l => l.split('|'));
+const filteredRows = c => rows(c).filter(x => !who || !x[3] || x[3] === who);
+const list = () => view === 'mine'
+  ? C.flatMap(rows).filter(x => mine.includes(x[0]))
+  : filteredRows(C[cat]);
+
+const btn = (a, t, c = '', x = '') => `<button data-a="${a}" class="${c}" ${x}>${t}</button>`;
+
+function draw() {
+  stopAnim();
+  const p = P[view === 'cat' ? cat % 4 : view === 'mine' ? 1 : view === 'back' ? 2 : 0];
+  app.style.background = p[0];
+  sun.style.background = p[1];
+  sun.style.boxShadow = `0 0 90px 40px ${p[1]}`;
+  sun.style.top = p[2];
+  far.style.background = p[3];
+  near.style.background = p[4];
+
+  const home = btn('home', 'All topics', 'd');
+  const b = document.getElementById('body');
+
+  if (view === 'home') {
+    h.innerHTML = 'Come back gently.<br>Mercy is near.';
+    b.innerHTML = `
+      <div class="row">
+        ${[['', 'Everyone'], ['m', 'Men'], ['w', 'Women']].map(([k, n]) =>
+          btn('w:' + k, n, '', `aria-pressed="${who === k}"`)
+        ).join('')}
+      </div>
+      <div class="g">
+        ${C.map((c, n) => btn('c:' + n, `${c}<span class="cnt">${filteredRows(c).length}</span>`)).join('')}
+      </div>
+      <div class="row">
+        ${btn('mine', `My path (${mine.length})`, 'd')}
+        ${btn('back', 'Return to Allah', 'd')}
+      </div>`;
+  } else if (view === 'back') {
+    h.innerHTML = 'Turn back.<br>Begin again.';
+    b.innerHTML = `
+      <div class="card">
+        <b class="title" style="margin-top:0">Tawbah</b>
+        <ol class="tawbah-list">
+          <li>Stop the sin immediately.</li>
+          <li>Feel sincere regret in your heart.</li>
+          <li>Resolve firmly not to return to it.</li>
+          <li>Restore anyone’s right if another person was wronged.</li>
+        </ol>
+        <div class="dua-box">
+          <b>Astaghfirullaha wa atubu ilayh</b>
+          <div class="desc">I seek Allah’s forgiveness and turn to Him.</div>
+        </div>
+        <small>Never despair of His mercy · Qur’an 39:53<br>Warnings are not for judging anyone. Legal penalties belong only to courts.</small>
+      </div>
+      ${home}`;
+  } else {
+    const L = list();
+    i = ((i % L.length) + L.length) % L.length || 0;
+    const x = L[i];
+    h.textContent = view === 'mine' ? 'My path' : C[cat];
+
+    if (x) {
+      const marked = mine.includes(x[0]);
+      b.innerHTML = `
+        <div class="card" id="sinCard" aria-live="polite">
+          <div class="stage-wrap"><canvas id="stage" aria-hidden="true"></canvas></div>
+          <b class="title">${x[0]}</b>
+          <div class="desc">${x[1]}</div>
+          <div class="warn">${x[5] === '-' ? 'No specific punishment is named here; it is still accountable.' : '<strong>Warning:</strong> ' + x[5]}</div>
+          <small>Basis: ${x[2]}${x[3] ? ' · ' + (x[3] === 'm' ? 'men' : 'women') : ''}<br>Sincere repentance is accepted (39:53) · ${i + 1}/${L.length}</small>
+        </div>
+        ${btn('mark', marked ? '✓ On my path' : 'I want to work on this', '', `aria-pressed="${marked}"`)}
+        <div class="row">${btn('prev', '‹ Previous')}${btn('next', 'Next ›')}</div>
+        ${home}`;
+      startAnim(document.getElementById('stage'), x[4]);
+    } else {
+      b.innerHTML = `<div class="card">Nothing here yet. Start with one small thing.</div>${home}`;
+    }
+  }
+}
+
+/* Button click handler */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t || !t.dataset.a) return;
+  const [a, v] = t.dataset.a.split(':');
+  if (a === 'w') who = v || '';
+  else if (a === 'c') { cat = +v; i = 0; view = 'cat'; }
+  else if (a === 'prev') i--;
+  else if (a === 'next') i++;
+  else if (a === 'mark') {
+    const L = list();
+    if (L[i]) {
+      const n = L[i][0];
+      mine = mine.includes(n) ? mine.filter(x => x !== n) : [...mine, n];
+      try { localStorage.setItem('sw', JSON.stringify(mine)); } catch (err) {}
+    }
+  } else {
+    view = a;
+    i = 0;
+  }
+  draw();
+});
+
+/* Keyboard navigation (Left / Right arrows) */
+document.addEventListener('keydown', e => {
+  if (view !== 'cat' && view !== 'mine') return;
+  if (e.key === 'ArrowLeft') { i--; draw(); }
+  else if (e.key === 'ArrowRight') { i++; draw(); }
+});
+
+/* Touch swipe support on cards */
+let touchX = null;
+document.addEventListener('touchstart', e => {
+  if (view !== 'cat' && view !== 'mine') return;
+  touchX = e.changedTouches[0].clientX;
+}, { passive: true });
+
+document.addEventListener('touchend', e => {
+  if (touchX === null || (view !== 'cat' && view !== 'mine')) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  touchX = null;
+  if (Math.abs(dx) > 48) {
+    if (dx > 0) i--;
+    else i++;
+    draw();
+  }
+}, { passive: true });
+
+window.onload = draw;
+</script>
+</body>
+</html>
